@@ -293,6 +293,20 @@ internal class GlomoPayEventRouter(
      * No outcome to weigh: a delivered result finishes the Activity, and every path here is
      * guarded on that, so a result's close is written at the result.
      */
+    /**
+     * Reports a termination the SDK itself decided on - a dismissal, a back press, a host close.
+     *
+     * Shares [terminalDelivered] with the page's own endings, so one checkout reports one
+     * termination: a `checkout.closed` already in flight when the customer dismisses finds the
+     * latch spent and delivers nothing. The Activity used to call the listener directly and leant
+     * on [stop] closing the router a few lines later, which holds only while both run in the same
+     * main-thread pass.
+     */
+    internal fun deliverTerminate(source: TerminationSource) {
+        if (!terminalDelivered.compareAndSet(false, true)) return
+        listener?.onPaymentTerminate(source)
+    }
+
     internal fun deliverNativeClose(source: TerminationSource) {
         val last = lastRecognisedStage ?: return
         val position = lastPosition ?: CheckoutPosition(last.stage, last.step)

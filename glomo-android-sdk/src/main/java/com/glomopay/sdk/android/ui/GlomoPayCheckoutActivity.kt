@@ -418,7 +418,7 @@ public class GlomoPayCheckoutActivity : Activity() {
 
     private fun failCheckoutForConnectionError(error: ConnectionError) {
         listener?.onConnectionError(error)
-        listener?.onPaymentTerminate(com.glomopay.sdk.android.TerminationSource.CONNECTION_ERROR)
+        deliverTerminate(com.glomopay.sdk.android.TerminationSource.CONNECTION_ERROR)
         finishWith(GlomoPayResult.Failure(error.message, error.type.name))
     }
 
@@ -856,13 +856,21 @@ public class GlomoPayCheckoutActivity : Activity() {
         terminateCheckout(com.glomopay.sdk.android.TerminationSource.PROGRAMMATIC, CloseTrigger.MERCHANT)
     }
 
+    /**
+     * Through the router wherever there is one, so every termination claims the single latch it
+     * shares with the page's own endings. The direct call is the pre-router fallback only.
+     */
+    private fun deliverTerminate(source: com.glomopay.sdk.android.TerminationSource) {
+        if (::eventRouter.isInitialized) eventRouter.deliverTerminate(source) else listener?.onPaymentTerminate(source)
+    }
+
     private fun terminateCheckout(source: com.glomopay.sdk.android.TerminationSource, trigger: CloseTrigger) {
         if (finished) return
         // Mark terminal before calling merchant code, which may re-enter close().
         finished = true
         analytics.checkoutClosed(trigger)
-        listener?.onPaymentTerminate(source)
-        // The router dedupes against the page's own close.
+        deliverTerminate(source)
+        // The router dedupes both against the page's own close.
         if (::eventRouter.isInitialized) eventRouter.deliverNativeClose(source)
         finishWith(GlomoPayResult.Cancelled, alreadyClaimed = true)
     }
@@ -1078,7 +1086,7 @@ public class GlomoPayCheckoutActivity : Activity() {
         if (!isChangingConfigurations) {
             if (!finished) {
                 analytics.checkoutClosed(CloseTrigger.USER_DISMISS)
-                listener?.onPaymentTerminate(com.glomopay.sdk.android.TerminationSource.USER_DISMISS)
+                deliverTerminate(com.glomopay.sdk.android.TerminationSource.USER_DISMISS)
                 // A destroy that skipped terminateCheckout, such as the task being swiped away.
                 if (::eventRouter.isInitialized) {
                     eventRouter.deliverNativeClose(com.glomopay.sdk.android.TerminationSource.USER_DISMISS)
