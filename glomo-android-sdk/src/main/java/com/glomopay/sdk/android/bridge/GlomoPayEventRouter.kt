@@ -287,6 +287,20 @@ internal class GlomoPayEventRouter(
     }
 
     /**
+     * Reports a termination the SDK itself decided on - a dismissal, a back press, a host close.
+     *
+     * Shares [terminalDelivered] with the page's own endings, so one checkout reports one
+     * termination: a `checkout.closed` already in flight when the customer dismisses finds the
+     * latch spent and delivers nothing. The Activity used to call the listener directly and leant
+     * on [stop] closing the router a few lines later, which holds only while both run in the same
+     * main-thread pass.
+     */
+    internal fun deliverTerminate(source: TerminationSource) {
+        if (!terminalDelivered.compareAndSet(false, true)) return
+        listener?.onPaymentTerminate(source)
+    }
+
+    /**
      * Writes the close the page never sent. Silent without a recognised stage (a null `lastStage`
      * claims "closed before opening") and where the contract has no reason for the termination.
      *

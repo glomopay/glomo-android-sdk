@@ -578,6 +578,34 @@ class GlomoPayEventRouterTest {
         assertTrue(reporter.operations.contains("bridge_message_untrusted_origin"))
     }
 
+    /**
+     * A dismissal the SDK decided on and the page's own close share one latch, so a
+     * `checkout.closed` still in flight when the customer dismisses reports no second
+     * termination. Asserted here rather than only through the Activity: the Activity stops the
+     * router on every ending, which hides whether the latch or the stop is what holds.
+     */
+    @Test
+    fun a_native_terminate_spends_the_latch_the_page_s_close_would_claim() {
+        val listener = RecordingListener()
+        val router = GlomoPayEventRouter(listener, devMode = false, onComplete = {})
+
+        router.deliverTerminate(TerminationSource.BACK_BUTTON)
+        router.handleEnvelope(mapOf("type" to "message", "data" to mapOf("type" to "checkout.closed")))
+
+        assertEquals(listOf(TerminationSource.BACK_BUTTON), listener.termination)
+    }
+
+    @Test
+    fun the_page_s_close_spends_the_latch_a_later_native_terminate_would_claim() {
+        val listener = RecordingListener()
+        val router = GlomoPayEventRouter(listener, devMode = false, onComplete = {})
+
+        router.handleEnvelope(mapOf("type" to "message", "data" to mapOf("type" to "checkout.closed")))
+        router.deliverTerminate(TerminationSource.BACK_BUTTON)
+
+        assertEquals(listOf(TerminationSource.USER_DISMISS), listener.termination)
+    }
+
     private class RecordingListener : GlomoPayListener {
         val success = mutableListOf<GlomoPayPayload>()
         val failure = mutableListOf<GlomoPayPayload>()

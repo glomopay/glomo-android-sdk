@@ -208,4 +208,43 @@ class CheckoutStageEventsActivityTest {
         assertEquals("jrn_abc123", closed.journeyId, "the envelope still comes from a validated payload")
         listener.assertCloseIsLastAndSingle()
     }
+
+    /**
+     * The dismissal and the page's close each reach the host through a different path. Whichever
+     * lands first, the merchant is told once - a second termination behind a close reads as two
+     * endings to anything counting them.
+     */
+    @Test
+    @Suppress("DEPRECATION")
+    fun a_native_dismiss_with_the_page_s_close_behind_it_reports_one_termination() {
+        val listener = StageRecordingListener()
+        val checkout = RecordedCheckout.open(host, config, listener)
+        checkout.post(stageEnvelope(stageChanged()))
+
+        checkout.activity.onBackPressed()
+        sequence("page-cancel").drop(1).forEach(checkout::postRaw)
+
+        assertEquals(
+            listOf("stage:customer_auth", "terminate:BACK_BUTTON", "closed:user_dismissed:customer_auth"),
+            listener.log,
+        )
+        listener.assertCloseIsLastAndSingle()
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun the_page_s_close_with_a_dismissal_behind_it_reports_one_termination() {
+        val listener = StageRecordingListener()
+        val checkout = RecordedCheckout.open(host, config, listener)
+        checkout.post(stageEnvelope(stageChanged()))
+
+        sequence("page-cancel").drop(1).forEach(checkout::postRaw)
+        checkout.activity.onBackPressed()
+
+        assertEquals(
+            listOf("stage:customer_auth", "terminate:USER_DISMISS", "closed:user_cancelled:customer_auth"),
+            listener.log,
+        )
+        listener.assertCloseIsLastAndSingle()
+    }
 }
