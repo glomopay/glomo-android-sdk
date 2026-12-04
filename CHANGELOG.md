@@ -6,16 +6,6 @@ This project follows [Semantic Versioning](https://semver.org/).
 Starting with 1.0.0, the public API follows Semantic Versioning. Breaking
 public API changes require a new major release.
 
-## Unreleased
-
-### Fixed
-
-- **`onPaymentTerminate` is delivered through the same guard as every other callback.** An
-  exception thrown from your handler when the customer dismisses the checkout is now caught and
-  reported rather than propagating into your app. Every termination the SDK reports - a back
-  press, a dismissal, `handle.close()`, a connection failure - now claims one shared latch with
-  the checkout's other endings, so one checkout reports one termination whichever path ends it.
-
 ## [2.3.0] - 2026-11-27
 
 ### Added

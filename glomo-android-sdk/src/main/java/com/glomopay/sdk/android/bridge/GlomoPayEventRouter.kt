@@ -287,13 +287,6 @@ internal class GlomoPayEventRouter(
     }
 
     /**
-     * Writes the close the page never sent. Silent without a recognised stage (a null `lastStage`
-     * claims "closed before opening") and where the contract has no reason for the termination.
-     *
-     * No outcome to weigh: a delivered result finishes the Activity, and every path here is
-     * guarded on that, so a result's close is written at the result.
-     */
-    /**
      * Reports a termination the SDK itself decided on - a dismissal, a back press, a host close.
      *
      * Shares [terminalDelivered] with the page's own endings, so one checkout reports one
@@ -307,6 +300,13 @@ internal class GlomoPayEventRouter(
         listener?.onPaymentTerminate(source)
     }
 
+    /**
+     * Writes the close the page never sent. Silent without a recognised stage (a null `lastStage`
+     * claims "closed before opening") and where the contract has no reason for the termination.
+     *
+     * No outcome to weigh: a delivered result finishes the Activity, and every path here is
+     * guarded on that, so a result's close is written at the result.
+     */
     internal fun deliverNativeClose(source: TerminationSource) {
         val last = lastRecognisedStage ?: return
         val position = lastPosition ?: CheckoutPosition(last.stage, last.step)
